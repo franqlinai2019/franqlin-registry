@@ -19,6 +19,13 @@ export const OFFICIAL_CSV_FILES = Object.freeze([
   "ExcellenceNonEmployees.csv",
 ]);
 
+export const TESTING_CSV_FILE = "Testing.csv";
+
+export const REGISTRY_CSV_FILES = Object.freeze([
+  ...OFFICIAL_CSV_FILES,
+  TESTING_CSV_FILE,
+]);
+
 function listRelativeFiles(directory, prefix = "") {
   const entries = fs.readdirSync(directory, { withFileTypes: true });
   const files = [];
@@ -48,7 +55,7 @@ export function stageSite(sourceDir, csvDir, outDir) {
     name,
     from: path.join(source, name),
   }));
-  const csvSources = OFFICIAL_CSV_FILES.map((name) => ({
+  const csvSources = REGISTRY_CSV_FILES.map((name) => ({
     name,
     from: path.join(csvSource, name),
   }));
@@ -69,7 +76,7 @@ export function stageSite(sourceDir, csvDir, outDir) {
   }
 
   const published = listRelativeFiles(output).sort();
-  const expected = [...SITE_FILES, ...OFFICIAL_CSV_FILES].sort();
+  const expected = [...SITE_FILES, ...REGISTRY_CSV_FILES].sort();
   if (
     published.length !== expected.length ||
     published.some((name, index) => name !== expected[index])

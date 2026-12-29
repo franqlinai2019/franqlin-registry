@@ -18,9 +18,11 @@
     return;
   }
 
-  var OFFICIAL_FILE_NAMES = Object.keys(logic.OFFICIAL_FILES).map(function (key) {
-    return logic.OFFICIAL_FILES[key];
-  });
+  var REGISTRY_FILE_NAMES = Object.keys(logic.OFFICIAL_FILES)
+    .map(function (key) {
+      return logic.OFFICIAL_FILES[key];
+    })
+    .concat([logic.TESTING_FILE]);
 
   var STATE_BADGES = {
     valid: "VALID",
@@ -31,8 +33,8 @@
     unavailable: "UNAVAILABLE",
   };
 
-  function loadOfficialCsv(fileName) {
-    if (OFFICIAL_FILE_NAMES.indexOf(fileName) === -1) {
+  function loadRegistryCsv(fileName) {
+    if (REGISTRY_FILE_NAMES.indexOf(fileName) === -1) {
       return Promise.reject(new Error("Unsupported registry file."));
     }
     requestCounter += 1;
@@ -143,7 +145,7 @@
       resultBox,
       "p",
       "result__message",
-      "Looking up the official registry."
+      "Looking up the registry."
     );
   }
 
@@ -154,7 +156,10 @@
     resultBox.hidden = false;
     clearElement(resultBox);
 
-    var badgeText = STATE_BADGES[state] || "UNAVAILABLE";
+    var badgeText =
+      state === "test" && result.statusLabel
+        ? String(result.statusLabel)
+        : STATE_BADGES[state] || "UNAVAILABLE";
     appendStatus(resultBox, badgeText);
 
     var title = String(result.title || "");
@@ -189,10 +194,36 @@
         resultBox,
         "p",
         "note result__prompt",
-        String(
-          result.prompt || "Please check the name matches the certificate."
-        )
+        String(result.prompt || "Please check the name matches the certificate.")
       );
+    } else if (state === "test") {
+      var testDetails = [
+        ["Certificate ID", result.id],
+        ["Name", result.name],
+        ["Certificate type", "Test certificate"],
+        ["Certificate category", result.certificateType],
+      ];
+      if (result.group === "PART") {
+        testDetails.push(["Programme", result.programme]);
+      } else {
+        testDetails.push(["Designation", result.designation]);
+      }
+      testDetails.push(["Issue date", result.issueDate]);
+      testDetails.push([
+        "Verification status",
+        result.verificationStatus || result.status,
+      ]);
+      appendDetails(resultBox, testDetails);
+      if (result.status === "VALID") {
+        appendTextElement(
+          resultBox,
+          "p",
+          "note result__prompt",
+          String(
+            result.prompt || "Please check the name matches the certificate."
+          )
+        );
+      }
     } else if (state === "revoked") {
       var revokedDetails = [
         ["Certificate ID", result.id],
@@ -217,7 +248,7 @@
     button.textContent = "Checking\u2026";
     renderLoading();
 
-    var result = await logic.lookupCertificate(rawId, loadOfficialCsv);
+    var result = await logic.lookupCertificate(rawId, loadRegistryCsv);
 
     if (requestId !== latestRequest) {
       return;

@@ -445,6 +445,10 @@ button:focus-visible {
   background: var(--red);
 }
 
+.result--test .result__status {
+  color: var(--o-ink);
+}
+
 .result--test .result__status::before,
 .result--malformed .result__status::before,
 .result--unavailable .result__status::before {

@@ -60,6 +60,39 @@
     HON: /^FTS-\d{4}-HON-\d{6}$/,
   });
 
+  var TESTING_FILE = "Testing.csv";
+
+  var TESTING_HEADER = Object.freeze([
+    "certificate_id",
+    "group",
+    "recipient_name",
+    "designation",
+    "place_or_department",
+    "programme_name",
+    "issue_date",
+    "status",
+    "template_version",
+    "issue_ref",
+    "created_at_utc",
+  ]);
+
+  var TEST_ID_PATTERN =
+    /^TEST-FTS-\d{4}-(PART|EMP|HON)-[A-HJ-NP-Z2-9]{6}$/;
+
+  var TESTING_COLUMN_INDEX = Object.freeze({
+    certificate_id: 0,
+    group: 1,
+    recipient_name: 2,
+    designation: 3,
+    place_or_department: 4,
+    programme_name: 5,
+    issue_date: 6,
+    status: 7,
+    template_version: 8,
+    issue_ref: 9,
+    created_at_utc: 10,
+  });
+
   var CERTIFICATE_TYPE_LABELS = Object.freeze({
     PART: "Participation",
     EMP: "Employee",
@@ -72,6 +105,36 @@
     "RESERVED",
     "VOID",
   ]);
+
+  var TEST_VERIFICATION_STATUS_LABELS = Object.freeze({
+    VALID: "VALID",
+    REVOKED: "REVOKED",
+    VOID: "VOID",
+    RESERVED: "NOT YET VALID",
+  });
+
+  var TEST_STATUS_PRESENTATION = Object.freeze({
+    VALID: Object.freeze({
+      title: "Test certificate, valid",
+      message:
+        "This is a test certificate for system testing. It is not an official FRANQLIN certificate.",
+    }),
+    REVOKED: Object.freeze({
+      title: "Test certificate, revoked",
+      message:
+        "This test certificate has been revoked. It is not an official FRANQLIN certificate.",
+    }),
+    VOID: Object.freeze({
+      title: "Test certificate, void",
+      message:
+        "This test certificate is void. It is not an official FRANQLIN certificate.",
+    }),
+    RESERVED: Object.freeze({
+      title: "Test certificate, not yet valid",
+      message:
+        "This test certificate is not yet valid. It is not an official FRANQLIN certificate.",
+    }),
+  });
 
   var COLUMN_INDEX = Object.freeze({
     PART: Object.freeze({
@@ -126,7 +189,17 @@
       return { kind: "malformed", id: id, message: MALFORMED_MESSAGE };
     }
     if (id.indexOf("TEST-") === 0) {
-      return { kind: "test", id: id };
+      var test = TEST_ID_PATTERN.exec(id);
+      if (!test) {
+        return { kind: "malformed", id: id, message: MALFORMED_MESSAGE };
+      }
+      return {
+        kind: "test",
+        id: id,
+        group: test[1],
+        fileName: TESTING_FILE,
+        certificateType: CERTIFICATE_TYPE_LABELS[test[1]],
+      };
     }
     var official = /^FTS-\d{4}-(PART|EMP|HON)-\d{6}$/.exec(id);
     if (!official) {
@@ -280,13 +353,14 @@
 
     var dataRows = rows.slice(1);
     var seenIds = new Set();
+    var expectedIdPattern = OFFICIAL_ID_PATTERNS[classified.group];
     for (var index = 0; index < dataRows.length; index += 1) {
       var dataRow = dataRows[index];
       if (!Array.isArray(dataRow) || dataRow.length !== expectedHeader.length) {
         return unavailableResult();
       }
       var rowId = normalizeId(dataRow[0]);
-      if (!rowId) {
+      if (!rowId || !expectedIdPattern.test(rowId)) {
         return unavailableResult();
       }
       if (seenIds.has(rowId)) {
@@ -314,6 +388,8 @@
     if (status === "REVOKED") {
       return {
         state: "revoked",
+        isOfficial: true,
+        source: OFFICIAL_FILES[classified.group],
         group: classified.group,
         id: String(matchingRow[columns.certificate_id]).trim(),
         name: String(matchingRow[columns.recipient_name] || ""),
@@ -332,6 +408,8 @@
     var isParticipation = classified.group === "PART";
     return {
       state: "valid",
+      isOfficial: true,
+      source: OFFICIAL_FILES[classified.group],
       group: classified.group,
       id: String(matchingRow[columns.certificate_id]).trim(),
       name: String(matchingRow[columns.recipient_name] || ""),
@@ -349,16 +427,108 @@
     };
   }
 
+  function evaluateTestingCsv(classified, csvText) {
+    if (typeof csvText !== "string") {
+      return unavailableResult();
+    }
+    var rows;
+    try {
+      rows = parseCsv(csvText);
+    } catch (_error) {
+      return unavailableResult();
+    }
+    if (rows.length === 0 || !headersMatch(rows[0], TESTING_HEADER)) {
+      return unavailableResult();
+    }
+
+    var dataRows = rows.slice(1);
+    var seenIds = new Set();
+    for (var index = 0; index < dataRows.length; index += 1) {
+      var dataRow = dataRows[index];
+      if (!Array.isArray(dataRow) || dataRow.length !== TESTING_HEADER.length) {
+        return unavailableResult();
+      }
+      var rowId = normalizeId(dataRow[TESTING_COLUMN_INDEX.certificate_id]);
+      if (!rowId || seenIds.has(rowId)) {
+        return unavailableResult();
+      }
+      var idMatch = TEST_ID_PATTERN.exec(rowId);
+      var rowGroup = String(
+        dataRow[TESTING_COLUMN_INDEX.group] || ""
+      ).trim();
+      var rowStatus = String(
+        dataRow[TESTING_COLUMN_INDEX.status] || ""
+      ).trim();
+      if (
+        !idMatch ||
+        !Object.prototype.hasOwnProperty.call(
+          CERTIFICATE_TYPE_LABELS,
+          rowGroup
+        ) ||
+        idMatch[1] !== rowGroup ||
+        ALLOWED_STATUSES.indexOf(rowStatus) === -1
+      ) {
+        return unavailableResult();
+      }
+      seenIds.add(rowId);
+    }
+
+    var matchingRow = null;
+    for (var rowIndex = 0; rowIndex < dataRows.length; rowIndex += 1) {
+      if (
+        normalizeId(
+          dataRows[rowIndex][TESTING_COLUMN_INDEX.certificate_id]
+        ) === classified.id
+      ) {
+        matchingRow = dataRows[rowIndex];
+        break;
+      }
+    }
+    if (!matchingRow) {
+      return notFoundResult();
+    }
+
+    var columns = TESTING_COLUMN_INDEX;
+    var group = String(matchingRow[columns.group] || "").trim();
+    var status = String(matchingRow[columns.status] || "").trim();
+    var verificationStatus = TEST_VERIFICATION_STATUS_LABELS[status];
+    var isParticipation = group === "PART";
+    var details = {
+      state: "test",
+      isOfficial: false,
+      source: TESTING_FILE,
+      certificateKind: "Test certificate",
+      group: group,
+      id: String(matchingRow[columns.certificate_id]).trim(),
+      name: String(matchingRow[columns.recipient_name] || ""),
+      certificateType: CERTIFICATE_TYPE_LABELS[group],
+      designation: isParticipation
+        ? ""
+        : String(matchingRow[columns.designation] || ""),
+      programme: isParticipation
+        ? String(matchingRow[columns.programme_name] || "")
+        : "",
+      issueDate: String(matchingRow[columns.issue_date] || ""),
+      status: status,
+      verificationStatus: verificationStatus,
+      statusLabel: "TEST CERTIFICATE \u2014 " + verificationStatus,
+    };
+    var presentation = TEST_STATUS_PRESENTATION[status];
+    if (!presentation) {
+      return unavailableResult();
+    }
+    Object.assign(details, {
+      title: presentation.title,
+      message: presentation.message,
+    });
+    if (status === "VALID") {
+      details.prompt = "Please check the name matches the certificate.";
+    }
+    return details;
+  }
+
   async function lookupCertificate(rawId, loadCsv) {
     var classified = classifyId(rawId);
-    if (classified.kind === "test") {
-      return {
-        state: "test",
-        id: classified.id,
-        title: "Test certificate, not valid",
-        message: "Test certificate, not valid",
-      };
-    }
     if (classified.kind === "malformed") {
       return {
         state: "malformed",
@@ -379,6 +549,9 @@
     if (typeof csvText !== "string") {
       return unavailableResult();
     }
+    if (classified.kind === "test") {
+      return evaluateTestingCsv(classified, csvText);
+    }
     return evaluateOfficialCsv(classified, csvText);
   }
 
@@ -386,15 +559,21 @@
     OFFICIAL_FILES: OFFICIAL_FILES,
     OFFICIAL_HEADERS: OFFICIAL_HEADERS,
     OFFICIAL_ID_PATTERNS: OFFICIAL_ID_PATTERNS,
+    TESTING_FILE: TESTING_FILE,
+    TESTING_HEADER: TESTING_HEADER,
+    TEST_ID_PATTERN: TEST_ID_PATTERN,
     CERTIFICATE_TYPE_LABELS: CERTIFICATE_TYPE_LABELS,
     ALLOWED_STATUSES: ALLOWED_STATUSES,
+    TEST_VERIFICATION_STATUS_LABELS: TEST_VERIFICATION_STATUS_LABELS,
     COLUMN_INDEX: COLUMN_INDEX,
+    TESTING_COLUMN_INDEX: TESTING_COLUMN_INDEX,
     MALFORMED_MESSAGE: MALFORMED_MESSAGE,
     normalizeId: normalizeId,
     classifyId: classifyId,
     parseCsv: parseCsv,
     headersMatch: headersMatch,
     evaluateOfficialCsv: evaluateOfficialCsv,
+    evaluateTestingCsv: evaluateTestingCsv,
     lookupCertificate: lookupCertificate,
   };
 });
