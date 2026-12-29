@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs>
+    <pattern id="gold-grid" width="96" height="96" patternUnits="userSpaceOnUse">
+      <g fill="none">
+        <path d="M0 0H96M0 48H96M0 96H96M0 0V96M48 0V96M96 0V96" stroke="#c9a45c" stroke-width=".6" opacity=".45"/>
+        <path d="M0 48L48 0L96 48L48 96Z" stroke="#c9a45c" stroke-width="1" opacity=".6"/>
+      </g>
+      <circle cx="48" cy="48" r="1.4" fill="#c9a45c" opacity=".55"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="900" fill="url(#gold-grid)"/>
+</svg>
