@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>FRANQLIN Certificate Verification</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site-logic.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <img class="backdrop__pattern" src="assets/background-pattern.svg" alt="">
+    <img class="backdrop__curve backdrop__curve--a" src="assets/background-curves.svg" alt="">
+    <img class="backdrop__curve backdrop__curve--b" src="assets/background-curves.svg" alt="">
+    <img class="backdrop__watermark" src="assets/logo.png" alt="">
+  </div>
+
+  <div class="page">
+    <header class="site-header">
+      <div class="shell header-inner">
+        <div class="identity">
+          <img
+            class="logo"
+            src="assets/logo.png"
+            alt="FRANQLIN Tech Systems logo"
+            width="68"
+            height="56"
+          >
+          <div class="brand">
+            <p class="brand__name"><span class="brand__fran">FRAN</span><span class="brand__qlin">QLIN</span></p>
+            <p class="brand__company">TECH SYSTEMS PVT. LTD.</p>
+            <p class="brand__tagline">Success ..programmed for U</p>
+          </div>
+        </div>
+        <p class="header-note">Certificate Verification</p>
+      </div>
+    </header>
+
+    <main id="main-content" class="shell layout">
+      <div class="layout__primary">
+        <section class="intro" aria-labelledby="page-title">
+          <h1 id="page-title">Certificate Verification</h1>
+          <p class="intro__lead">
+            Confirm that a certificate was issued by FRANQLIN Tech Systems.
+          </p>
+        </section>
+
+        <form id="verify-form" class="verify-form" novalidate>
+          <label class="field-label" for="certificate-id">Certificate ID</label>
+          <p id="id-help" class="field-help">
+            Use the certificate ID printed on the certificate, for example
+            <span class="nowrap">FTS-YYYY-PART-NNNNNN</span>.
+          </p>
+          <div class="search-row">
+            <input
+              id="certificate-id"
+              class="search__input"
+              name="id"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="Enter certificate ID"
+              aria-describedby="id-help"
+            >
+            <button id="verify-button" class="button" type="submit">Verify</button>
+          </div>
+        </form>
+
+        <section
+          id="result"
+          class="result"
+          aria-live="polite"
+          aria-atomic="true"
+          hidden
+        ></section>
+
+        <noscript>
+          <p class="notice">
+            JavaScript is required to verify a certificate. Please enable
+            JavaScript and reload this page.
+          </p>
+        </noscript>
+      </div>
+
+      <aside class="layout__aside" aria-labelledby="how-title">
+        <h2 id="how-title">How to verify</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-num" aria-hidden="true">01</span>
+            <div>
+              <p class="step-title">Scan or type</p>
+              <p class="step-text">Scan the QR code, or enter the certificate ID.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">02</span>
+            <div>
+              <p class="step-title">Read the result</p>
+              <p class="step-text">Valid, Revoked or Not found.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">03</span>
+            <div>
+              <p class="step-title">Match the name</p>
+              <p class="step-text">Compare it with the name on the certificate.</p>
+            </div>
+          </li>
+        </ol>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <a href="https://franqlintechsystems.com" rel="noopener">franqlintechsystems.com</a>
+        <p class="copyright">© <span id="copyright-year">2026</span> FRANQLIN TECH SYSTEMS PVT. LTD. All rights reserved.</p>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
