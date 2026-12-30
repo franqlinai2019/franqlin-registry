@@ -1,3 +1,4 @@
+
 name: Deploy certificate verification site
 
 on:
@@ -36,6 +37,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     steps:
@@ -56,6 +58,22 @@ jobs:
         with:
           path: _site
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Wait for Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for attempt in $(seq 1 15); do
+            if gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              --jq '.artifacts[].name' | grep -Fxq "$ARTIFACT_NAME"; then
+              echo "Pages artifact $ARTIFACT_NAME is available."
+              exit 0
+            fi
+            echo "Waiting for Pages artifact $ARTIFACT_NAME (attempt $attempt/15)..."
+            sleep 2
+          done
+          echo "Pages artifact $ARTIFACT_NAME was not listed in time." >&2
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
