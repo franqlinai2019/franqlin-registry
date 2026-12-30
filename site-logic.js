@@ -96,7 +96,7 @@
   var CERTIFICATE_TYPE_LABELS = Object.freeze({
     PART: "Participation",
     EMP: "Employee",
-    HON: "Non-employee",
+    HON: "Honored Personnel Certificate",
   });
 
   var ALLOWED_STATUSES = Object.freeze([
